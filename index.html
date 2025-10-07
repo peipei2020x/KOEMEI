@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聞こえてきた声 メーカー</title>
+    <style>
+        :root {
+            --primary-color: #005BAC;
+            --primary-hover-color: #003f7f;
+            --background-color: #f0f0f0;
+            --container-bg-color: #fff;
+            --text-color: #333;
+            --border-color: #ddd;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Hiragino Kaku Gothic ProN', 'ヒラギノ角ゴ ProN W3', Meiryo, 'メイリオ', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* --- 全体を囲むコンテナ --- */
+        .page-container {
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        h1 {
+            color: var(--primary-color);
+            font-weight: 800;
+            margin: 0;
+        }
+
+        /* --- メインコンテンツ（操作部と表示部を左右に分ける） --- */
+        .main-content {
+            display: flex;
+            flex-grow: 1;
+            gap: 20px;
+        }
+        
+        /* --- 左側：操作パネル --- */
+        .controls-panel {
+            background-color: var(--container-bg-color);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+        }
+        .controls-panel h2 {
+            font-size: 18px;
+            margin-top: 0;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            flex-grow: 1; /* 高さを可変に */
+            min-height: 150px;
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            line-height: 1.6;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+        
+        /* --- 右側：キャンバス表示 --- */
+        .canvas-panel {
+            background-color: var(--container-bg-color);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            flex: 1.5; /* 操作パネルより少し広く */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        canvas {
+            border: 1px solid var(--border-color);
+            max-width: 100%;
+            height: auto;
+            background-color: #fff;
+        }
+
+        /* --- ボタン類 --- */
+        .button-group { text-align: center; margin-top: auto; }
+        #generateBtn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            width: 100%;
+        }
+        #generateBtn:hover { background-color: var(--primary-hover-color); }
+        #downloadLink {
+            display: none;
+            margin-top: 15px;
+            background-color: #28a745;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        #downloadLink:hover { background-color: #218838; }
+
+        /* --- 詳細設定と情報セクション（アコーディオン） --- */
+        details {
+            margin-top: 15px;
+            border: 1px solid #eee;
+            border-radius: 4px;
+        }
+        details[open] { border: 1px solid var(--border-color); }
+        summary {
+            font-weight: bold;
+            cursor: pointer;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-radius: 3px;
+        }
+        .details-content {
+            padding: 15px;
+            background-color: #fafafa;
+        }
+        .details-content ul { padding-left: 20px; margin: 0; }
+        .details-content p { font-size: 14px; margin:0; }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+            gap: 15px;
+        }
+        .control-group { text-align: center; }
+        .control-group label { display: block; font-weight: bold; font-size: 14px; color: #555; margin-bottom: 5px; }
+        .control-group select, .control-group input[type="color"], .control-group button { border: 1px solid var(--border-color); border-radius: 4px; padding: 5px 8px; font-size: 14px; }
+        .control-group button { background-color: #6c757d; color: white; cursor: pointer; }
+        
+        .preset-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+        .preset-buttons button { background-color: #555; font-size: 12px; padding: 6px 10px; font-weight: normal; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .preset-buttons button:hover { background-color: #333; }
+
+        footer { text-align: center; margin-top: 15px; }
+
+        /* --- スマートフォン向けレスポンシブ対応 --- */
+        @media (max-width: 850px) {
+            body { padding: 10px; }
+            .main-content { flex-direction: column; }
+            .controls-panel, .canvas-panel { min-width: 0; }
+            textarea { min-height: 120px; }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <header>
+            <h1>聞こえてきた声 メーカー</h1>
+        </header>
+
+        <div class="main-content">
+
+            <!-- 操作パネル -->
+            <div class="controls-panel">
+                <h2>1. 言葉を入力</h2>
+                <textarea id="textInput" rows="10">目が少し大きめですね。
+イエローベースの肌。
+滑舌が強い話し方。
+横顔のラインが美しい。
+親しみやすい顔立ち。
+じゃがいもみたいな顔
+もう少し今風に変えてみたら？
+垢抜ける余地があるかも。
+大人っぽい雰囲気
+おちつこう？
+特定層に人気のファッション。
+知的な印象の骨格
+ギャップがあって面白いですね。
+没頭できる趣味があるのは素敵。
+着る服で印象が変わりそう。</textarea>
+
+                <p style="font-size:14px; margin:0 0 10px 0;">または、プリセットから選ぶ：</p>
+                <div class="preset-buttons">
+                    <button class="preset-btn" data-preset="default">デフォルト</button>
+                    <button class="preset-btn" data-preset="positive">ポジティブ</button>
+                    <button class="preset-btn" data-preset="abstract">抽象的</button>
+                    <button class="preset-btn" data-preset="short">短い言葉</button>
+                </div>
+
+                <details>
+                    <summary>2. 詳細設定 (オプション)</summary>
+                    <div class="details-content">
+                        <div class="controls">
+                            <div class="control-group">
+                                <label for="fontColor">文字の色</label>
+                                <select id="fontColor">
+                                    <option value="default">デフォルト(青)</option>
+                                    <option value="black">黒</option>
+                                    <option value="random-vivid">ランダム(ビビッド)</option>
+                                    <option value="random-pastel">ランダム(パステル)</option>
+                                </select>
+                            </div>
+                            <div class="control-group">
+                                <label for="bgColor">背景の色</label>
+                                <input type="color" id="bgColor" value="#FFFFFF">
+                            </div>
+                            <div class="control-group">
+                                <label for="fontStyle">フォント</label>
+                                <select id="fontStyle">
+                                    <option value="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Hiragino Kaku Gothic ProN', sans-serif">ゴシック体</option>
+                                    <option value="'Yu Mincho', 'Hiragino Mincho ProN', 'MS PMincho', serif">明朝体</option>
+                                    <option value="'M PLUS Rounded 1c', sans-serif">丸ゴシック(Web)</option>
+                                </select>
+                            </div>
+                             <div class="control-group">
+                                <label>画像の向き</label>
+                                <button id="toggleOrientationBtn">縦向きに変更</button>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                <div class="button-group">
+                    <button id="generateBtn">3. 画像を生成する</button>
+                </div>
+            </div>
+
+            <!-- キャンバス表示パネル -->
+            <div class="canvas-panel">
+                <canvas id="imageCanvas" width="800" height="600"></canvas>
+                <a id="downloadLink" download="聞こえてきた声.png">画像をダウンロード</a>
+            </div>
+        </div>
+
+        <footer>
+            <details>
+                <summary>かんたんな使い方ガイド ＆ 利用規約</summary>
+                <div class="details-content">
+                    <h3>使い方ガイド</h3>
+                    <ul>
+                        <li><strong>入力:</strong> 左のパネルで、表示したい言葉を入力したり、プリセットを選びます。</li>
+                        <li><strong>設定:</strong> 「詳細設定」から文字の色や背景などをカスタマイズできます。</li>
+                        <li><strong>生成:</strong> 「画像を生成する」ボタンを押すと、右側に画像が表示されます。</li>
+                        <li><strong>保存:</strong> 「画像をダウンロード」リンクから完成した画像を保存できます。</li>
+                    </ul>
+                    <h3 style="margin-top:15px;">利用規約</h3>
+                    <p>
+                        ・生成された画像は、個人利用・非商用・商用を問わずご自由にお使いいただけます。<br>
+                        ・本ツールの利用によって生じたいかなる損害についても、作者は責任を負いません。自己責任でご利用ください。<br>
+                        ・公序良俗に反する目的や、他人を誹謗中傷する目的での利用は禁止します。
+                    </p>
+                </div>
+            </details>
+        </footer>
+    </div>
+
+
+    <!-- Webフォント読み込み用 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
+
+
+    <script>
+        const textInput = document.getElementById('textInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const canvas = document.getElementById('imageCanvas');
+        const ctx = canvas.getContext('2d');
+        const downloadLink = document.getElementById('downloadLink');
+
+        const fontColorSelect = document.getElementById('fontColor');
+        const bgColorPicker = document.getElementById('bgColor');
+        const fontStyleSelect = document.getElementById('fontStyle');
+        const toggleOrientationBtn = document.getElementById('toggleOrientationBtn');
+        const presetButtons = document.querySelectorAll('.preset-btn');
+
+        const presets = {
+            'default': `目が少し大きめですね。\nイエローベースの肌。\n滑舌が強い話し方。\n横顔のラインが美しい。\n親しみやすい顔立ち。\nじゃがいもみたいな顔\nもう少し今風に変えてみたら？\n垢抜ける余地があるかも。\n大人っぽい雰囲気\nおちつこう？\n特定層に人気のファッション。\n知的な印象の骨格\nギャップがあって面白いですね。\n没頭できる趣味があるのは素敵。\n着る服で印象が変わりそう。`,
+            'positive': `笑顔が素敵！\nとても親切ですね\nセンスが良い\n努力家な一面\n一緒にいると楽しい\n発想がユニーク\nまっすぐな瞳\n聞き上手\n太陽みたいな人\n信頼できる\nポジティブなオーラ\n知識が豊富`,
+            'abstract': `空の色\n風のささやき\n月の光\n深海の静けさ\n森の匂い\n星のまたたき\n時間の流れ\n記憶のかけら\n夢のつづき\nはじまりの音\n無限の可能性`,
+            'short': `わかる\nそれな\nウケる\nまじか\nエモい\nなんで\nすごい\nウソ\nえいえん\nすき\nはやく\nOK`
+        };
+
+        function checkCollision(rect1, rect2, padding) {
+            return (
+                rect1.x < rect2.x + rect2.width + padding &&
+                rect1.x + rect1.width + padding > rect2.x &&
+                rect1.y < rect2.y + rect2.height + padding &&
+                rect1.y + rect1.height + padding > rect2.y
+            );
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function generateImage() {
+            const settings = {
+                bgColor: bgColorPicker.value,
+                fontColor: fontColorSelect.value,
+                fontStyle: fontStyleSelect.value,
+                isPortrait: canvas.width < canvas.height
+            };
+            const vividColors = ['#FF1493', '#1E90FF', '#32CD32', '#FFD700', '#FF4500', '#9400D3'];
+            const pastelColors = ['#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff', '#bdb2ff'];
+
+            ctx.fillStyle = settings.bgColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const lines = textInput.value.split('\n').filter(line => line.trim() !== '');
+            let textObjects = lines.map(text => {
+                let size;
+                const len = text.length;
+                const sizeFactor = settings.isPortrait ? 1.2 : 1.0; 
+
+                if (len <= 4) { size = (70 + Math.random() * 20) * sizeFactor; }
+                else if (len <= 8) { size = (45 + Math.random() * 15) * sizeFactor; }
+                else { size = (25 + Math.random() * 10) * sizeFactor; }
+                
+                ctx.font = `800 ${size}px ${settings.fontStyle}`;
+                const width = ctx.measureText(text).width;
+                return { text, size, width, area: width * size };
+            });
+
+            textObjects.sort((a, b) => b.area - a.area);
+
+            const placedRects = [];
+            const PADDING = 15;
+            const CANVAS_MARGIN = 10;
+
+            textObjects.forEach(obj => {
+                let currentSize = obj.size;
+                let isPlaced = false;
+                
+                while (!isPlaced && currentSize > 10) {
+                    let placementAttempts = 0;
+                    const MAX_PLACEMENT_ATTEMPTS = 200;
+
+                    ctx.font = `800 ${currentSize}px ${settings.fontStyle}`;
+                    const textWidth = ctx.measureText(obj.text).width;
+                    const textHeight = currentSize;
+
+                    while (!isPlaced && placementAttempts < MAX_PLACEMENT_ATTEMPTS) {
+                        const x = Math.random() * (canvas.width - textWidth - CANVAS_MARGIN * 2) + CANVAS_MARGIN;
+                        const y = Math.random() * (canvas.height * 0.8 - textHeight - CANVAS_MARGIN) + textHeight;
+                        const newRect = { x: x, y: y - textHeight * 0.8, width: textWidth, height: textHeight };
+
+                        let hasCollision = false;
+                        for (const placedRect of placedRects) {
+                            if (checkCollision(newRect, placedRect, PADDING)) {
+                                hasCollision = true;
+                                break;
+                            }
+                        }
+
+                        if (!hasCollision) {
+                            if (settings.fontColor === 'default') { ctx.fillStyle = '#005BAC'; }
+                            else if (settings.fontColor === 'black') { ctx.fillStyle = '#000000'; }
+                            else if (settings.fontColor === 'random-vivid') { ctx.fillStyle = vividColors[Math.floor(Math.random() * vividColors.length)]; }
+                            else if (settings.fontColor === 'random-pastel') { ctx.fillStyle = pastelColors[Math.floor(Math.random() * pastelColors.length)]; }
+
+                            ctx.textBaseline = 'top';
+                            ctx.textAlign = 'left';
+                            ctx.fillText(obj.text, x, y - textHeight * 0.8);
+                            placedRects.push(newRect);
+                            isPlaced = true;
+                        }
+                        placementAttempts++;
+                    }
+                    if (!isPlaced) { currentSize *= 0.95; }
+                }
+            });
+
+            const bottomText1 = '聞こえてきたのは、';
+            const bottomText2 = '男性の声ですか？女性の声ですか？';
+            
+            ctx.fillStyle = 'black';
+            ctx.textAlign = 'center';
+            
+            const bottomFontSize1 = settings.isPortrait ? 28 : 24;
+            const bottomFontSize2 = settings.isPortrait ? 32 : 28;
+            const bottomPos1 = settings.isPortrait ? canvas.height - 100 : canvas.height - 85;
+            const bottomPos2 = settings.isPortrait ? canvas.height - 55 : canvas.height - 45;
+
+            ctx.font = `${bottomFontSize1}px ${settings.fontStyle}`;
+            ctx.fillText(bottomText1, canvas.width / 2, bottomPos1);
+            
+            ctx.font = `800 ${bottomFontSize2}px ${settings.fontStyle}`;
+            ctx.fillText(bottomText2, canvas.width / 2, bottomPos2);
+
+            downloadLink.href = canvas.toDataURL('image/png');
+            downloadLink.style.display = 'inline-block';
+        }
+        
+        generateBtn.addEventListener('click', generateImage);
+        
+        toggleOrientationBtn.addEventListener('click', () => {
+            [canvas.width, canvas.height] = [canvas.height, canvas.width]; // 値を入れ替え
+            toggleOrientationBtn.textContent = canvas.width < canvas.height ? '横向きに変更' : '縦向きに変更';
+            generateImage();
+        });
+        
+        presetButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                textInput.value = presets[button.dataset.preset];
+            });
+        });
+
+        window.onload = generateImage;
+    </script>
+</body>
+</html>
